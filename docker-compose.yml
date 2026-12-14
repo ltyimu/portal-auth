@@ -1,0 +1,36 @@
+services:
+  portal-auth:
+    build:
+      context: .
+      args:
+        BASE_IMAGE: ${BASE_IMAGE:-python:3.12-slim}
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://mirrors.aliyun.com/pypi/simple/}
+    image: portal-auth:${IMAGE_TAG:-latest}
+    container_name: ${CONTAINER_NAME:-portal-auth}
+    restart: unless-stopped
+    environment:
+      PORTAL_CONFIG_PATH: /data/config.ini
+      PORTAL_DB_PATH: /data/portal.db
+      PORTAL_UPLOAD_DIR: /data/uploads
+      PORTAL_ADMIN_USER: ${PORTAL_ADMIN_USER:-admin}
+      PORTAL_ADMIN_PASS: ${PORTAL_ADMIN_PASS:-admin123}
+      TZ: Asia/Shanghai
+    ports:
+      - "${HTTP_PORT:-80}:8000/tcp"
+      - "${RADIUS_AUTH_PORT:-1812}:1812/udp"
+      - "${RADIUS_ACCT_PORT:-1813}:1813/udp"
+      - "${RADIUS_COA_PORT:-3799}:3799/udp"
+      - "${PORTAL_UDP_PORT:-50100}:50100/udp"
+    volumes:
+      - ${DATA_DIR:-./data}:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
